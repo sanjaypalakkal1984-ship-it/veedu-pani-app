@@ -1,105 +1,213 @@
 <!DOCTYPE html>
 <html lang="ml">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>വീടുപണി</title>
-  <style>
-    body { font-family: sans-serif; margin: 0; padding: 20px; background: #f6f3ee; color: #222; }
-    h1 { font-size: 30px; }
-    .card { background: white; border-radius: 16px; padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
-    label { display: block; margin-top: 14px; font-weight: bold; }
-    input, select, textarea { width: 100%; box-sizing: border-box; padding: 12px; margin-top: 6px; border: 1px solid #ccc; border-radius: 10px; font-size: 16px; }
-    button { width: 100%; padding: 14px; margin-top: 18px; border: 0; border-radius: 12px; background: #2e7d32; color: white; font-size: 17px; font-weight: bold; }
-    .entry { border-top: 1px solid #eee; padding: 12px 0; }
-    .delete { width: auto; padding: 6px 10px; margin-top: 8px; background: #c62828; font-size: 14px; }
-    .total { font-size: 22px; font-weight: bold; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>വീടുപണി</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, sans-serif; margin: 0; background: #f6f3ee; color: #222; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 28px; margin: 8px 0 4px; }
+  .sub { color: #666; margin: 0 0 20px; }
+  .card { background: #fff; border-radius: 16px; padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+  label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  input, select, textarea { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 10px; font-size: 16px; background: #fff; }
+  button { width: 100%; padding: 14px; border: 0; border-radius: 12px; background: #166534; color: #fff; font-size: 17px; font-weight: 700; margin-top: 18px; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  .logout { background: #e5e7eb; color: #222; padding: 10px; font-size: 15px; }
+  .delete { background: #dc2626; padding: 9px; font-size: 14px; margin-top: 10px; }
+  .total { font-size: 24px; font-weight: 800; color: #166534; }
+  .entry { border-top: 1px solid #eee; padding: 14px 0; }
+  .entry:first-child { border-top: 0; }
+  .meta { color: #666; font-size: 14px; margin-top: 4px; white-space: pre-wrap; }
+  .error { color: #b91c1c; font-weight: 600; }
+  .hidden { display: none; }
+</style>
 </head>
 <body>
+<div class="wrap">
   <h1>🏠 വീടുപണി</h1>
+  <p class="sub">ചെലവ്, പണി, ജോലിക്കാർ, സാധനങ്ങൾ എന്നിവ ഇവിടെ രേഖപ്പെടുത്താം.</p>
 
-  <div class="card">
-    <div class="total">ആകെ ചെലവ്: ₹<span id="total">0</span></div>
-  </div>
+  <section id="loginCard" class="card">
+    <h2>ലോഗിൻ ചെയ്യുക</h2>
+    <label for="email">ഇമെയിൽ</label>
+    <input id="email" type="email" autocomplete="email" placeholder="name@gmail.com">
+    <label for="password">പാസ്‌വേഡ്</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <button id="loginBtn" type="button">ലോഗിൻ</button>
+    <p id="loginError" class="error"></p>
+  </section>
 
-  <div class="card">
-    <h2>പുതിയ എൻട്രി</h2>
+  <main id="app" class="hidden">
+    <section class="card">
+      <div>ലോഗിൻ ചെയ്തിരിക്കുന്നത്:</div>
+      <strong id="userEmail"></strong>
+      <button id="logoutBtn" class="logout" type="button">ലോഗൗട്ട്</button>
+    </section>
 
-    <label>തീയതിയും സമയവും</label>
-    <input type="datetime-local" id="date">
+    <section class="card">
+      <div>ആകെ ചെലവ്</div>
+      <div id="total" class="total">₹0</div>
+    </section>
 
-    <label>ഇനം</label>
-    <select id="type">
-      <option>ചെലവ്</option>
-      <option>പണി</option>
-      <option>ജോലിക്കാർ</option>
-      <option>സാധനം</option>
-    </select>
+    <section class="card">
+      <h2>പുതിയ എൻട്രി</h2>
+      <label for="datetime">തീയതിയും സമയവും</label>
+      <input id="datetime" type="datetime-local">
 
-    <label>തുക (₹)</label>
-    <input type="number" id="amount" placeholder="ഉദാ: 5000">
+      <label for="type">തരം</label>
+      <select id="type">
+        <option>ചെലവ്</option>
+        <option>പണി</option>
+        <option>ജോലിക്കാർ</option>
+        <option>സാധനം</option>
+      </select>
 
-    <label>ജോലിക്കാരുടെ എണ്ണം</label>
-    <input type="number" id="workers" placeholder="ഉദാ: 4">
+      <label for="amount">തുക (₹)</label>
+      <input id="amount" type="number" min="0" step="any" inputmode="decimal" placeholder="ഉദാ: 5000">
 
-    <label>സാധനവും അളവും</label>
-    <input type="text" id="material" placeholder="ഉദാ: സിമന്റ് 20 ചാക്ക്">
+      <label for="workers">ജോലിക്കാരുടെ എണ്ണം</label>
+      <input id="workers" type="number" min="0" step="1" inputmode="numeric" placeholder="ഉദാ: 4">
 
-    <label>കുറിപ്പ്</label>
-    <textarea id="note" rows="3" placeholder="എന്ത് പണിയാണ് നടന്നത്?"></textarea>
+      <label for="material">സാധനവും അളവും</label>
+      <input id="material" type="text" placeholder="ഉദാ: സിമന്റ് 20 ചാക്ക്">
 
-    <button onclick="saveEntry()">സേവ് ചെയ്യുക</button>
-  </div>
+      <label for="note">കുറിപ്പ്</label>
+      <textarea id="note" rows="3" placeholder="എന്ത് പണിയാണ് ചെയ്തത്?"></textarea>
 
-  <div class="card">
-    <h2>എൻട്രികൾ</h2>
-    <div id="entries"></div>
-  </div>
+      <button id="saveBtn" type="button">സേവ് ചെയ്യുക</button>
+      <p id="saveError" class="error"></p>
+    </section>
 
-  <script>
-    let entries = JSON.parse(localStorage.getItem('veeduPaniEntries') || '[]');
+    <section class="card">
+      <h2>രേഖകൾ</h2>
+      <div id="entries">ലോഡ് ചെയ്യുന്നു...</div>
+    </section>
+  </main>
+</div>
 
-    function saveEntry() {
-      const entry = {
-        date: document.getElementById('date').value,
-        type: document.getElementById('type').value,
-        amount: Number(document.getElementById('amount').value || 0),
-        workers: document.getElementById('workers').value,
-        material: document.getElementById('material').value,
-        note: document.getElementById('note').value
-      };
-      entries.unshift(entry);
-      localStorage.setItem('veeduPaniEntries', JSON.stringify(entries));
-      showEntries();
-      alert('സേവ് ചെയ്തു');
-    }
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    function deleteEntry(index) {
-      entries.splice(index, 1);
-      localStorage.setItem('veeduPaniEntries', JSON.stringify(entries));
-      showEntries();
-    }
+const firebaseConfig = {
+  apiKey: "AIzaSyDKsIeBA3gWKghXwPoF_Sp2JBxdkKZi48E",
+  authDomain: "veedu-pani.firebaseapp.com",
+  projectId: "veedu-pani",
+  storageBucket: "veedu-pani.firebasestorage.app",
+  messagingSenderId: "340983394405",
+  appId: "1:340983394405:web:7e7b07fafed068803ed68c",
+  measurementId: "G-W83E51RXFV"
+};
 
-    function showEntries() {
-      let total = 0;
-      let html = '';
-      entries.forEach((e, i) => {
-        total += e.amount;
-        html += `<div class="entry">
-          <b>${e.type}</b> — ${e.date ? new Date(e.date).toLocaleString('ml-IN') : ''}<br>
-          ${e.amount ? 'തുക: ₹' + e.amount + '<br>' : ''}
-          ${e.workers ? 'ജോലിക്കാർ: ' + e.workers + '<br>' : ''}
-          ${e.material ? 'സാധനം: ' + e.material + '<br>' : ''}
-          ${e.note ? 'കുറിപ്പ്: ' + e.note + '<br>' : ''}
-          <button class="delete" onclick="deleteEntry(${i})">മായ്ക്കുക</button>
-        </div>`;
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+let unsubscribe = null;
+
+function setNow() {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  $("datetime").value = d.toISOString().slice(0, 16);
+}
+setNow();
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+$("loginBtn").addEventListener("click", async () => {
+  $("loginError").textContent = "";
+  $("loginBtn").disabled = true;
+  try {
+    await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+  } catch (e) {
+    $("loginError").textContent = "ലോഗിൻ നടന്നില്ല. ഇമെയിലും പാസ്‌വേഡും പരിശോധിക്കുക.";
+  } finally {
+    $("loginBtn").disabled = false;
+  }
+});
+
+$("logoutBtn").addEventListener("click", () => signOut(auth));
+
+$("saveBtn").addEventListener("click", async () => {
+  $("saveError").textContent = "";
+  $("saveBtn").disabled = true;
+  try {
+    await addDoc(collection(db, "entries"), {
+      datetime: $("datetime").value,
+      type: $("type").value,
+      amount: Number($("amount").value || 0),
+      workers: Number($("workers").value || 0),
+      material: $("material").value.trim(),
+      note: $("note").value.trim(),
+      createdBy: auth.currentUser.email,
+      createdAt: serverTimestamp()
+    });
+    $("amount").value = "";
+    $("workers").value = "";
+    $("material").value = "";
+    $("note").value = "";
+    setNow();
+  } catch (e) {
+    $("saveError").textContent = "സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല. ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.";
+  } finally {
+    $("saveBtn").disabled = false;
+  }
+});
+
+onAuthStateChanged(auth, user => {
+  if (unsubscribe) unsubscribe();
+  unsubscribe = null;
+  if (!user) {
+    $("loginCard").classList.remove("hidden");
+    $("app").classList.add("hidden");
+    return;
+  }
+  $("loginCard").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("userEmail").textContent = user.email;
+
+  const q = query(collection(db, "entries"), orderBy("datetime", "desc"));
+  unsubscribe = onSnapshot(q, snapshot => {
+    let total = 0;
+    const html = [];
+    snapshot.forEach(item => {
+      const e = item.data();
+      if (e.type === "ചെലവ്") total += Number(e.amount || 0);
+      const details = [];
+      if (e.amount) details.push("തുക: ₹" + Number(e.amount).toLocaleString("en-IN"));
+      if (e.workers) details.push("ജോലിക്കാർ: " + e.workers);
+      if (e.material) details.push("സാധനം: " + e.material);
+      if (e.note) details.push(e.note);
+      if (e.createdBy) details.push("ചേർത്തത്: " + e.createdBy);
+      html.push(`
+        <div class="entry">
+          <strong>${escapeHtml(e.type || "എൻട്രി")}</strong>
+          <div class="meta">${escapeHtml((e.datetime || "").replace("T", " "))}</div>
+          <div class="meta">${escapeHtml(details.join("\n"))}</div>
+          <button class="delete" type="button" data-delete="${item.id}">മായ്ക്കുക</button>
+        </div>`);
+    });
+    $("total").textContent = "₹" + total.toLocaleString("en-IN");
+    $("entries").innerHTML = html.length ? html.join("") : "ഇതുവരെ രേഖകളില്ല.";
+    document.querySelectorAll("[data-delete]").forEach(btn => {
+      btn.addEventListener("click", async () => {
+        if (confirm("ഈ എൻട്രി മായ്ക്കണോ?")) {
+          await deleteDoc(doc(db, "entries", btn.dataset.delete));
+        }
       });
-      document.getElementById('total').textContent = total.toLocaleString('en-IN');
-      document.getElementById('entries').innerHTML = html || 'ഇതുവരെ എൻട്രികൾ ഇല്ല.';
-    }
-
-    showEntries();
-  </script>
+    });
+  }, () => {
+    $("entries").innerHTML = '<span class="error">രേഖകൾ ലോഡ് ചെയ്യാൻ കഴിഞ്ഞില്ല.</span>';
+  });
+});
+</script>
 </body>
 </html>
