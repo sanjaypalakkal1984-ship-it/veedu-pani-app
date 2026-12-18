@@ -22,6 +22,8 @@
   .entry:first-child { border-top: 0; }
   .meta { color: #666; font-size: 14px; margin-top: 4px; white-space: pre-wrap; }
   .error { color: #b91c1c; font-weight: 600; }
+  .success { color: #166534; font-weight: 700; }
+  .secondary { background: #e5e7eb; color: #222; }
   .hidden { display: none; }
 </style>
 </head>
@@ -37,23 +39,26 @@
     <label for="password">പാസ്‌വേഡ്</label>
     <input id="password" type="password" autocomplete="current-password">
     <button id="loginBtn" type="button">ലോഗിൻ</button>
+    <button id="entryOnlyBtn" class="secondary" type="button">ലോഗിൻ ഇല്ലാതെ എൻട്രി ചെയ്യുക</button>
     <p id="loginError" class="error"></p>
   </section>
 
   <main id="app" class="hidden">
-    <section class="card">
+    <section id="adminInfo" class="card">
       <div>ലോഗിൻ ചെയ്തിരിക്കുന്നത്:</div>
       <strong id="userEmail"></strong>
       <button id="logoutBtn" class="logout" type="button">ലോഗൗട്ട്</button>
     </section>
 
-    <section class="card">
+    <section id="totalCard" class="card">
       <div>ആകെ ചെലവ്</div>
       <div id="total" class="total">₹0</div>
     </section>
 
-    <section class="card">
+    <section id="entryCard" class="card">
       <h2>പുതിയ എൻട്രി</h2>
+      <label for="enteredBy">എൻട്രി ചെയ്യുന്ന ആളുടെ പേര്</label>
+      <input id="enteredBy" type="text" placeholder="നിങ്ങളുടെ പേര്">
       <label for="datetime">തീയതിയും സമയവും</label>
       <input id="datetime" type="datetime-local">
 
@@ -79,9 +84,11 @@
 
       <button id="saveBtn" type="button">സേവ് ചെയ്യുക</button>
       <p id="saveError" class="error"></p>
+      <p id="saveSuccess" class="success"></p>
+      <button id="backBtn" class="logout hidden" type="button">തിരികെ പോകുക</button>
     </section>
 
-    <section class="card">
+    <section id="recordsCard" class="card">
       <h2>രേഖകൾ</h2>
       <div id="entries">ലോഡ് ചെയ്യുന്നു...</div>
     </section>
@@ -108,6 +115,7 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 let unsubscribe = null;
+let entryOnly = false;
 
 function setNow() {
   const d = new Date();
@@ -136,8 +144,26 @@ $("loginBtn").addEventListener("click", async () => {
 
 $("logoutBtn").addEventListener("click", () => signOut(auth));
 
+$("entryOnlyBtn").addEventListener("click", () => {
+  entryOnly = true;
+  $("loginCard").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("adminInfo").classList.add("hidden");
+  $("totalCard").classList.add("hidden");
+  $("recordsCard").classList.add("hidden");
+  $("backBtn").classList.remove("hidden");
+});
+
+$("backBtn").addEventListener("click", () => {
+  entryOnly = false;
+  $("app").classList.add("hidden");
+  $("loginCard").classList.remove("hidden");
+  $("backBtn").classList.add("hidden");
+});
+
 $("saveBtn").addEventListener("click", async () => {
   $("saveError").textContent = "";
+  $("saveSuccess").textContent = "";
   $("saveBtn").disabled = true;
   try {
     await addDoc(collection(db, "entries"), {
@@ -147,7 +173,7 @@ $("saveBtn").addEventListener("click", async () => {
       workers: Number($("workers").value || 0),
       material: $("material").value.trim(),
       note: $("note").value.trim(),
-      createdBy: auth.currentUser.email,
+      createdBy: auth.currentUser ? auth.currentUser.email : ($("enteredBy").value.trim() || "ലോഗിൻ ഇല്ലാതെ"),
       createdAt: serverTimestamp()
     });
     $("amount").value = "";
@@ -155,6 +181,7 @@ $("saveBtn").addEventListener("click", async () => {
     $("material").value = "";
     $("note").value = "";
     setNow();
+    $("saveSuccess").textContent = "എൻട്രി സേവ് ചെയ്തു.";
   } catch (e) {
     $("saveError").textContent = "സേവ് ചെയ്യാൻ കഴിഞ്ഞില്ല. ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.";
   } finally {
@@ -166,10 +193,17 @@ onAuthStateChanged(auth, user => {
   if (unsubscribe) unsubscribe();
   unsubscribe = null;
   if (!user) {
-    $("loginCard").classList.remove("hidden");
-    $("app").classList.add("hidden");
+    if (!entryOnly) {
+      $("loginCard").classList.remove("hidden");
+      $("app").classList.add("hidden");
+    }
     return;
   }
+  entryOnly = false;
+  $("adminInfo").classList.remove("hidden");
+  $("totalCard").classList.remove("hidden");
+  $("recordsCard").classList.remove("hidden");
+  $("backBtn").classList.add("hidden");
   $("loginCard").classList.add("hidden");
   $("app").classList.remove("hidden");
   $("userEmail").textContent = user.email;
