@@ -5,27 +5,101 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>വീടുപണി</title>
   <style>
-    body {
-      font-family: sans-serif;
-      margin: 0;
-      padding: 24px;
-      background: #f6f3ee;
-      color: #222;
-    }
-    h1 { font-size: 32px; }
-    .card {
-      background: white;
-      border-radius: 16px;
-      padding: 20px;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-    }
+    body { font-family: sans-serif; margin: 0; padding: 20px; background: #f6f3ee; color: #222; }
+    h1 { font-size: 30px; }
+    .card { background: white; border-radius: 16px; padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+    label { display: block; margin-top: 14px; font-weight: bold; }
+    input, select, textarea { width: 100%; box-sizing: border-box; padding: 12px; margin-top: 6px; border: 1px solid #ccc; border-radius: 10px; font-size: 16px; }
+    button { width: 100%; padding: 14px; margin-top: 18px; border: 0; border-radius: 12px; background: #2e7d32; color: white; font-size: 17px; font-weight: bold; }
+    .entry { border-top: 1px solid #eee; padding: 12px 0; }
+    .delete { width: auto; padding: 6px 10px; margin-top: 8px; background: #c62828; font-size: 14px; }
+    .total { font-size: 22px; font-weight: bold; }
   </style>
 </head>
 <body>
   <h1>🏠 വീടുപണി</h1>
+
   <div class="card">
-    <p>നമ്മുടെ ആപ്പിന്റെ ആദ്യ പേജ് തയ്യാറായി.</p>
-    <p>ഇവിടെ വീടുപണിയുടെ ചെലവുകളും പണികളും സാധനങ്ങളും രേഖപ്പെടുത്താം.</p>
+    <div class="total">ആകെ ചെലവ്: ₹<span id="total">0</span></div>
   </div>
+
+  <div class="card">
+    <h2>പുതിയ എൻട്രി</h2>
+
+    <label>തീയതിയും സമയവും</label>
+    <input type="datetime-local" id="date">
+
+    <label>ഇനം</label>
+    <select id="type">
+      <option>ചെലവ്</option>
+      <option>പണി</option>
+      <option>ജോലിക്കാർ</option>
+      <option>സാധനം</option>
+    </select>
+
+    <label>തുക (₹)</label>
+    <input type="number" id="amount" placeholder="ഉദാ: 5000">
+
+    <label>ജോലിക്കാരുടെ എണ്ണം</label>
+    <input type="number" id="workers" placeholder="ഉദാ: 4">
+
+    <label>സാധനവും അളവും</label>
+    <input type="text" id="material" placeholder="ഉദാ: സിമന്റ് 20 ചാക്ക്">
+
+    <label>കുറിപ്പ്</label>
+    <textarea id="note" rows="3" placeholder="എന്ത് പണിയാണ് നടന്നത്?"></textarea>
+
+    <button onclick="saveEntry()">സേവ് ചെയ്യുക</button>
+  </div>
+
+  <div class="card">
+    <h2>എൻട്രികൾ</h2>
+    <div id="entries"></div>
+  </div>
+
+  <script>
+    let entries = JSON.parse(localStorage.getItem('veeduPaniEntries') || '[]');
+
+    function saveEntry() {
+      const entry = {
+        date: document.getElementById('date').value,
+        type: document.getElementById('type').value,
+        amount: Number(document.getElementById('amount').value || 0),
+        workers: document.getElementById('workers').value,
+        material: document.getElementById('material').value,
+        note: document.getElementById('note').value
+      };
+      entries.unshift(entry);
+      localStorage.setItem('veeduPaniEntries', JSON.stringify(entries));
+      showEntries();
+      alert('സേവ് ചെയ്തു');
+    }
+
+    function deleteEntry(index) {
+      entries.splice(index, 1);
+      localStorage.setItem('veeduPaniEntries', JSON.stringify(entries));
+      showEntries();
+    }
+
+    function showEntries() {
+      let total = 0;
+      let html = '';
+      entries.forEach((e, i) => {
+        total += e.amount;
+        html += `<div class="entry">
+          <b>${e.type}</b> — ${e.date ? new Date(e.date).toLocaleString('ml-IN') : ''}<br>
+          ${e.amount ? 'തുക: ₹' + e.amount + '<br>' : ''}
+          ${e.workers ? 'ജോലിക്കാർ: ' + e.workers + '<br>' : ''}
+          ${e.material ? 'സാധനം: ' + e.material + '<br>' : ''}
+          ${e.note ? 'കുറിപ്പ്: ' + e.note + '<br>' : ''}
+          <button class="delete" onclick="deleteEntry(${i})">മായ്ക്കുക</button>
+        </div>`;
+      });
+      document.getElementById('total').textContent = total.toLocaleString('en-IN');
+      document.getElementById('entries').innerHTML = html || 'ഇതുവരെ എൻട്രികൾ ഇല്ല.';
+    }
+
+    showEntries();
+  </script>
 </body>
 </html>
